@@ -7,6 +7,7 @@ on:
       - 'main'
     paths:
       - 'frontend/**'
+      - '.github/workflows/deploy_frontend.yaml'
 env:
   AWS_S3_BUCKET_NAME_UI: ${{ secrets.AWS_S3_BUCKET_NAME_UI }}
   AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -27,7 +28,7 @@ jobs:
         - name: Use Node.js
           uses: actions/setup-node@v4
           with: 
-            node-version: 20.x
+            node-version: 24.x
 
         - name: Lint and Build
           working-directory: ./frontend
@@ -45,5 +46,8 @@ jobs:
 
         - name: Sync S3 Bucket
           working-directory: ./frontend/dist
-          run: aws s3 sync . s3://${{ env.AWS_S3_BUCKET_NAME_UI }} --delete
+          run: |
+            destination="${AWS_S3_BUCKET_NAME_UI%/}"
+            case "$destination" in leoding-ui|leoding-ui/coffee) ;; *) echo "Unexpected UI destination" >&2; exit 1 ;; esac
+            aws s3 sync . "s3://leoding-ui/coffee/" --delete
     

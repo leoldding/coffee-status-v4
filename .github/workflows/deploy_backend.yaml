@@ -7,6 +7,7 @@ on:
       - "main"
     paths:
       - "backend/**"
+      - ".github/workflows/deploy_backend.yaml"
 
 env:
   AWS_S3_BUCKET_NAME_API: ${{ secrets.AWS_S3_BUCKET_NAME_API }}
@@ -17,6 +18,10 @@ env:
 permissions:
   id-token: write
   contents: read
+
+concurrency:
+  group: coffee-api-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -71,10 +76,13 @@ jobs:
             --instance-ids "${{ env.AWS_EC2_INSTANCE_ID }}" \
             --comment "Deploy coffee service" \
             --parameters commands="[
-              \"sudo mkdir -p /usr/local/bin\",
-              \"sudo aws s3 cp s3://${{ env.AWS_S3_BUCKET_NAME_API }}/coffee_service /usr/local/bin/coffee_service\",
-              \"sudo chmod +x /usr/local/bin/coffee_service\",
-              \"sudo systemctl restart coffee_service\"
+              \"set -eu\",
+              \"sudo mkdir -p /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\",
+              \"if [ -f /usr/local/bin/coffee_service ]; then sudo cp -p /usr/local/bin/coffee_service /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/previous; fi\",
+              \"sudo aws s3 cp s3://${AWS_S3_BUCKET_NAME_API}/coffee_service /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/candidate\",
+              \"sudo install -m 755 /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/candidate /usr/local/bin/.coffee_service.next\",
+              \"sudo mv -f /usr/local/bin/.coffee_service.next /usr/local/bin/coffee_service\",
+              \"if ! sudo systemctl restart coffee_service || ! curl -fsS --retry 8 --retry-connrefused --retry-delay 2 --max-time 3 http://127.0.0.1:8081/api/v1/coffee/health >/dev/null; then if [ -f /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/previous ]; then sudo install -m 755 /opt/leoding-deploy-backups/coffee_service/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/previous /usr/local/bin/.coffee_service.rollback; sudo mv -f /usr/local/bin/.coffee_service.rollback /usr/local/bin/coffee_service; sudo systemctl restart coffee_service || true; else sudo systemctl stop coffee_service || true; sudo rm -f /usr/local/bin/coffee_service; fi; exit 1; fi\"
             ]" \
             --query "Command.CommandId" --output text)
 
