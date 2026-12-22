@@ -13,14 +13,12 @@ export default defineConfig({
             '/api/v1/coffee': {
                 target: 'http://localhost:8081',
                 changeOrigin: true,
-                rewrite: (path) => path.replace(/^\/api\/v1\/coffee/, '/api/v1/coffee'),
             },
 
             // Routes for auth API → port 8080
             '/api/v1/auth': {
                 target: 'http://localhost:8080',
                 changeOrigin: true,
-                rewrite: (path) => path.replace(/^\/api\/v1\/auth/, '/api/v1/auth'),
             },
         },
     },

@@ -1,17 +1,36 @@
 @import "tailwindcss";
-@plugin "daisyui" {
-    themes: caramellatte --default;
+
+/* Dark espresso: warm neutral ramp, status colors are the only hues. */
+@theme {
+    --color-bg: #161513;
+    --color-card: #1c1a18;
+    --color-raised: #262421;
+    --color-ink: #efe9de;
+    --color-ink-2: #aaa398;
+    --color-ink-3: #8a847a;
+    --color-kraft: #cdb994;
+    --color-yes: #86c28b;
+    --color-otw: #e3ad57;
+    --color-no: #e07a62;
+
+    --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Fraunces", ui-serif, Georgia, serif;
+
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.yes {
-    background-color: #77DD77;
+:root {
+    color-scheme: dark;
 }
 
-.otw {
-    background-color: #FFFAA0;
+body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
 }
 
-.no {
-    background-color: #FF5757;
+:focus-visible {
+    outline: 2px solid var(--color-ink-2);
+    outline-offset: 2px;
 }
-

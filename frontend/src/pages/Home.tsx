@@ -1,27 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaInfoCircle, FaLock } from "react-icons/fa";
+import { LuLock } from "react-icons/lu";
 import { apiJson } from "../api/client";
+import { lookupStatus } from "../status";
 
 const Home: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
-    const [showInfo, setShowInfo] = useState<boolean>(false);
+    const [error, setError] = useState<boolean>(false);
     const [status, setStatus] = useState<string>("");
-    const toggleInfo = () => {
-        setShowInfo(!showInfo);
-    };
 
     const getStatus = async () => {
         setLoading(true);
-        setError(null);
+        setError(false);
 
         try {
             const json = await apiJson<{ value: string }>("/api/v1/coffee/status");
             setStatus(json.value);
         } catch (error) {
             console.error(error);
-            setError("Unable to load coffee status.");
+            setError(true);
         } finally {
             setLoading(false);
         }
@@ -29,48 +26,66 @@ const Home: React.FC = () => {
 
     useEffect(() => {
         void getStatus();
+        // Refresh when the visitor comes back to a tab left open.
+        const onVisible = () => {
+            if (document.visibilityState === "visible") void getStatus();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => document.removeEventListener("visibilitychange", onVisible);
     }, []);
 
+    const current = lookupStatus(status);
+    // Background refreshes keep showing the last answer instead of flashing "Checking".
+    const checking = loading && !current;
+
     return (
-        <>
-            <div className="flex flex-col items-center text-center h-dvh">
-                <h1 className="py-8 text-3xl md:text-6xl font-medium">Is Leo at Think Coffee?</h1>
-                <div className="h-full flex flex-col items-center justify-center gap-12">
-                    <div className="relative h-48 md:h-96 w-48 md:w-96">
-                        <div className={"absolute inset-0 border-solid border-4 rounded-full" + (loading ? " border-t-transparent animate-spin " : " ") + (status)} />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <img className="ml-3 md:ml-8 h-36 md:h-72 w-36 md:w-72" src={`${import.meta.env.BASE_URL}coffee_cup.png`} alt="coffee cup icon" />
-                        </div>
-                        <button className="hidden absolute bottom-0 right-0 md:flex items-center justify-center btn btn-soft btn-accent btn-circle" onClick={toggleInfo}>
-                            <FaInfoCircle />
-                        </button>
-                    </div>
-                    {error ? (
-                        <div className="card w-64 bg-error text-error-content card-sm shadow-md">
-                            <div className="card-body items-center">
-                                <p>{error}</p>
-                                <button className="btn btn-sm" onClick={() => void getStatus()}>Retry</button>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className={"card opacity-100 w-48 bg-accent text-accent-content card-sm shadow-md" + (showInfo ? "" : " md:opacity-0")}>
-                            <div className="card-body">
-                                <p>Green = "Yes"</p>
-                                <p>Yellow = "On the Way"</p>
-                                <p>Red = "No"</p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-                <div className="fixed bottom-6 right-6">
-                    <Link to="/admin">
-                        <button className="flex items-center justify-center btn btn-lg btn-soft btn-accent btn-circle">
-                            <FaLock />
-                        </button>
-                    </Link>
-                </div>
+        <main className="min-h-dvh flex flex-col items-center justify-center gap-10 px-6 py-16 text-center">
+            <h1 className="text-xl md:text-2xl text-ink-2">Is Leo at Think Coffee?</h1>
+
+            <div
+                className={
+                    "size-44 md:size-64 rounded-full flex items-center justify-center transition-colors duration-500 ease-out " +
+                    (current && !error ? current.bg : "bg-kraft") +
+                    (checking ? " animate-pulse" : "")
+                }
+            >
+                <img
+                    className="size-28 md:size-40 translate-x-1 md:translate-x-2"
+                    src={`${import.meta.env.BASE_URL}coffee_cup.png`}
+                    alt=""
+                />
             </div>
-        </>
+
+            <div aria-live="polite" className="min-h-28 flex flex-col items-center gap-4">
+                {error ? (
+                    <>
+                        <p className="font-serif text-5xl md:text-7xl leading-none text-ink-2">Couldn't check</p>
+                        <button
+                            className="h-10 px-4 rounded-lg bg-raised border border-ink/8 text-sm text-ink hover:bg-card transition-colors duration-150 ease-out active:scale-[0.98]"
+                            onClick={() => void getStatus()}
+                        >
+                            Try again
+                        </button>
+                    </>
+                ) : checking ? (
+                    <p className="font-serif text-5xl md:text-7xl leading-none text-ink-3">Checking…</p>
+                ) : current ? (
+                    <p className={"font-serif text-5xl md:text-8xl leading-none tracking-[-0.02em] " + current.text}>
+                        {current.label}
+                    </p>
+                ) : (
+                    <p className="font-serif text-5xl md:text-7xl leading-none text-ink-3">No idea yet</p>
+                )}
+            </div>
+
+            <Link
+                to="/admin"
+                aria-label="Admin"
+                className="fixed bottom-6 right-6 size-10 rounded-lg flex items-center justify-center text-ink-3 hover:text-ink hover:bg-raised transition-colors duration-150 ease-out"
+            >
+                <LuLock className="size-[18px]" />
+            </Link>
+        </main>
     );
 };
 

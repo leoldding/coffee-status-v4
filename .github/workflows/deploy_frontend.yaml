@@ -17,6 +17,10 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: coffee-ui-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -48,6 +52,7 @@ jobs:
           working-directory: ./frontend/dist
           run: |
             destination="${AWS_S3_BUCKET_NAME_UI%/}"
-            case "$destination" in leoding-ui|leoding-ui/coffee) ;; *) echo "Unexpected UI destination" >&2; exit 1 ;; esac
-            aws s3 sync . "s3://leoding-ui/coffee/" --delete
+            # --delete would wipe sibling apps if this pointed at the bucket root.
+            case "$destination" in */coffee) ;; *) echo "AWS_S3_BUCKET_NAME_UI must end in /coffee" >&2; exit 1 ;; esac
+            aws s3 sync . "s3://${destination}/" --delete
     
