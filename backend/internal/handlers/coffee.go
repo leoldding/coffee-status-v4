@@ -35,7 +35,11 @@ func decodeStatus(r *http.Request) (status, error) {
 	}
 
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return status{}, errors.New("request body must contain a single JSON object")
+		// Keep the real error (e.g. *http.MaxBytesError) so the caller can pick 413.
+		if err == nil {
+			err = errors.New("request body must contain a single JSON object")
+		}
+		return status{}, err
 	}
 
 	if stat.Value != "yes" && stat.Value != "otw" && stat.Value != "no" {
@@ -87,6 +91,8 @@ func (c *CoffeeHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	// Visitors re-fetch on tab focus; a cached answer would defeat that.
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(status{Value: out}); err != nil {
 		log.Printf("encode error: %v", err)
@@ -94,12 +100,15 @@ func (c *CoffeeHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *CoffeeHandler) PutStatus(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
-
 	ctx := r.Context()
 	stat, err := decodeStatus(r)
 	if err != nil {
 		log.Printf("failed to decode json body: %v", err)
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, "invalid json body", http.StatusBadRequest)
 		return
 	}
@@ -121,6 +130,12 @@ func (c *CoffeeHandler) PutStatus(w http.ResponseWriter, r *http.Request) {
 			":val": &types.AttributeValueMemberS{Value: stat.Value},
 		},
 	})
+	var missing *types.ConditionalCheckFailedException
+	if errors.As(err, &missing) {
+		log.Printf("status row missing from table %q: seed key=\"status\" before updating", c.tableName)
+		http.Error(w, "status not initialized", http.StatusConflict)
+		return
+	}
 	if err != nil {
 		log.Printf("dynamodb update item error: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
