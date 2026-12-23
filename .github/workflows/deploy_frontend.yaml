@@ -54,5 +54,5 @@ jobs:
             destination="${AWS_S3_BUCKET_NAME_UI%/}"
             # --delete would wipe sibling apps if this pointed at the bucket root.
             case "$destination" in */coffee) ;; *) echo "AWS_S3_BUCKET_NAME_UI must end in /coffee" >&2; exit 1 ;; esac
-            aws s3 sync . "s3://${destination}/" --delete
+            aws s3 sync . "s3://${destination}/" --cache-control no-cache --delete
     
