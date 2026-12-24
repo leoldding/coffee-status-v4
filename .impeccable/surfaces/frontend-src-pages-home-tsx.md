@@ -19,9 +19,8 @@ STORY: A friend opens the link, sees the glass and the word together, knows in u
 
 FIRST VIEWPORT (390x844): question at top-left in secondary ink, 20px. Glass centered, about 160x230, sitting on the counter line with a saucer. Answer below the glass, left-aligned, condensed 800, up to 150px for "Yes", balanced onto two lines for "Not right now" without overflow. Lock link bottom-right, 40px target.
 
-FORM: grounded list #1 (Espresso glass, chosen as IMPECCABLE'S PICK in round 2 over the assigned Cupping sheet). seed:b0118e402e6b67a3.
+FORM: Espresso glass, chosen by Leo on 2026-12-24 over a cupping-sheet direction and a plain status page.
 
-FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
 Signature motion: on status change the fill level animates to the new height in one 900ms exponential ease-out; On the way shows a thin pour stream from the top. Reduced motion: jump to the final state.
-States: Yes = full (crema on top); On the way = about 40% plus pour stream; Not right now = empty with a faint dried ring; Checking = empty glass, "Checking…"; Couldn't check = empty glass, "Couldn't check" + Try again; unknown value = empty, "No idea yet".
+States: Yes = about 80% (crema on top); On the way = about 40% plus pour stream; Not right now = empty with a faint dried ring; Checking = empty glass, "Checking…"; Couldn't check = empty glass, "Couldn't check" + Try again; unknown value = empty, "No idea yet".

@@ -5,9 +5,9 @@ import Glass from "../components/Glass";
 const NotFound: React.FC = () => {
     return (
         <main className="min-h-dvh flex flex-col">
-            <div className="min-h-[60dvh] flex flex-col pt-[calc(env(safe-area-inset-top)+3.5rem)] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
+            <div className="min-h-[60svh] flex flex-col pt-[calc(env(safe-area-inset-top)+3.5rem)] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
                 <p className="mx-auto w-full max-w-2xl mb-8 text-xl md:text-2xl text-ink-2">404</p>
-                <Glass level={0} className="relative z-10 mt-auto mx-auto w-[min(15rem,30dvh)] md:w-[min(18rem,36dvh)] translate-y-[2.76%]" />
+                <Glass level={0} className="relative z-10 mt-auto mx-auto w-[min(15rem,30svh)] md:w-[min(18rem,36svh)] translate-y-[2.76%]" />
             </div>
 
             <div className="grow bg-counter pt-10 md:pt-12 pb-[calc(env(safe-area-inset-bottom)+3rem)] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">

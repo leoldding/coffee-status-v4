@@ -46,9 +46,9 @@ const Glass: React.FC<Props> = ({ level, pouring = false, dried = false, classNa
                 }
             />
             <g clipPath={`url(#${clip})`}>
-                {/* Full-height layers squashed from the bottom; scaleY keeps the animation on the compositor. */}
+                {/* Full-height layers squashed from the glass bottom (y=282) with one scaleY transition; origin in viewBox units so Safari agrees. */}
                 <g
-                    className="origin-bottom transition-transform duration-900 ease-out [transform-box:fill-box] motion-reduce:transition-none"
+                    className="origin-[120px_282px] transition-transform duration-900 ease-out [transform-box:view-box] motion-reduce:transition-none"
                     style={{ transform: `scaleY(${fill})` }}
                 >
                     <rect x="40" y="40" width="160" height="39" className="fill-crema" />

@@ -33,7 +33,7 @@ func stubServer(t *testing.T, code int, contentType, body string) string {
 	return srv.URL
 }
 
-func testRouter(t *testing.T, dynamoCode int, dynamoBody string) http.Handler {
+func testRouter(t *testing.T, dynamoCode int, dynamoBody string, authCode int) http.Handler {
 	t.Helper()
 	client := dynamodb.New(dynamodb.Options{
 		Region:       "us-east-1",
@@ -41,7 +41,10 @@ func testRouter(t *testing.T, dynamoCode int, dynamoBody string) http.Handler {
 		Credentials:  credentials.NewStaticCredentialsProvider("k", "s", ""),
 		Retryer:      aws.NopRetryer{},
 	})
-	auth := authclient.NewAuthClient(stubServer(t, http.StatusNoContent, "", ""))
+	if authCode == 0 {
+		authCode = http.StatusNoContent
+	}
+	auth := authclient.NewAuthClient(stubServer(t, authCode, "", ""))
 	return newRouter(handlers.NewCoffeeHandler(&awsclients.Clients{DynamoDB: client}, "coffee"), auth, devOrigin)
 }
 
@@ -51,7 +54,7 @@ func TestRouterContract(t *testing.T) {
 	const textCT = "text/plain; charset=utf-8"
 	tests := []struct {
 		name, method, path, origin, body string
-		dynamoCode                       int
+		dynamoCode, authCode             int
 		dynamoBody                       string
 		wantCode                         int
 		wantCT, wantCC, wantBody         string
@@ -76,6 +79,8 @@ func TestRouterContract(t *testing.T) {
 		{name: "post missing row", method: "POST", path: "/api/v1/coffee/status", body: `{"value":"yes"}`,
 			dynamoCode: 400, dynamoBody: ccf,
 			wantCode: 409, wantCT: textCT, wantBody: "status not initialized\n"},
+		{name: "post unauthorized", method: "POST", path: "/api/v1/coffee/status", body: `{"value":"yes"}`, authCode: 401,
+			wantCode: 401, wantCT: textCT, wantBody: "unauthorized\n"},
 		{name: "options dev origin", method: "OPTIONS", path: "/api/v1/coffee/status", origin: devOrigin,
 			wantCode: 204, wantCORS: true},
 		{name: "options other origin", method: "OPTIONS", path: "/api/v1/coffee/status", origin: "https://evil.example",
@@ -94,9 +99,12 @@ func TestRouterContract(t *testing.T) {
 				req.Header.Set("Origin", tt.origin)
 			}
 			w := httptest.NewRecorder()
-			testRouter(t, tt.dynamoCode, tt.dynamoBody).ServeHTTP(w, req)
-
-			t.Logf("dump: %d %s body=%q", w.Code, dumpHeaders(w.Header()), w.Body.String())
+			testRouter(t, tt.dynamoCode, tt.dynamoBody, tt.authCode).ServeHTTP(w, req)
+			defer func() {
+				if t.Failed() {
+					t.Logf("got: %d %s body=%q", w.Code, dumpHeaders(w.Header()), w.Body.String())
+				}
+			}()
 
 			if w.Code != tt.wantCode {
 				t.Errorf("status = %d, want %d", w.Code, tt.wantCode)
