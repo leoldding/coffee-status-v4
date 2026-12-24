@@ -4,6 +4,7 @@ import { LuArrowLeft } from "react-icons/lu";
 
 import { api, apiJson } from "../api/client";
 import { STATUSES, StatusKey } from "../status";
+import Glass from "../components/Glass";
 
 type Save = { state: "idle" } | { state: "saving"; key: StatusKey } | { state: "saved" } | { state: "failed" };
 
@@ -57,7 +58,7 @@ const Admin: React.FC = () => {
     if (checkingAuth) {
         return (
             <main className="min-h-dvh flex items-center justify-center">
-                <p className="text-sm text-ink-3">Checking sign-in…</p>
+                <p className="text-sm text-ink-2">Checking sign-in…</p>
             </main>
         );
     }
@@ -69,16 +70,17 @@ const Admin: React.FC = () => {
     const saving = save.state === "saving";
 
     return (
-        <main className="min-h-dvh flex flex-col items-center justify-center px-6 py-16">
-            <div className="w-full max-w-sm flex flex-col gap-6">
+        <main className="min-h-dvh flex flex-col items-center bg-[linear-gradient(var(--color-wall)_60%,var(--color-counter)_60%)] pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+3rem)] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
+            <div className="w-full max-w-md flex flex-col gap-6">
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-medium">Set status</h1>
+                    <h1 className="text-3xl font-semibold tracking-[-0.01em]">Set status</h1>
                     <p className="text-sm text-ink-2">What friends see on the coffee page</p>
                 </div>
 
                 <div className="flex flex-col gap-2">
                     {(Object.keys(STATUSES) as StatusKey[]).map((key) => {
-                        const { label, bg } = STATUSES[key];
+                        const { label, level } = STATUSES[key];
+                        const isSaving = save.state === "saving" && save.key === key;
                         const isLive = live === key;
                         return (
                             <button
@@ -87,30 +89,32 @@ const Admin: React.FC = () => {
                                 aria-pressed={isLive}
                                 onClick={() => putStatus(key)}
                                 className={
-                                    "h-14 px-4 rounded-xl border flex items-center gap-3 text-left transition-colors duration-150 ease-out active:scale-[0.98] disabled:cursor-wait " +
-                                    (isLive
-                                        ? "bg-raised border-ink/16"
-                                        : "bg-card border-ink/8 hover:bg-raised")
+                                    "min-h-16 px-4 py-2 rounded-2xl border flex items-center gap-4 text-left transition-colors duration-150 ease-out hover:bg-counter/50 active:bg-counter disabled:cursor-wait disabled:hover:bg-transparent " +
+                                    (isLive ? "border-ink ring-1 ring-inset ring-ink" : "border-ink/20 hover:border-ink/40") +
+                                    (saving && !isSaving ? " opacity-50" : "")
                                 }
                             >
-                                <span className={"size-2.5 rounded-full " + bg} />
-                                <span className="flex-1 text-base">{label}</span>
-                                <span className="text-xs text-ink-3">
-                                    {save.state === "saving" && save.key === key ? "Saving…" : isLive ? "Live" : ""}
-                                </span>
+                                <Glass
+                                    level={level}
+                                    pouring={key === "otw"}
+                                    dried={key === "no"}
+                                    className="w-11 shrink-0"
+                                />
+                                <span className="flex-1 text-lg font-medium">{label}</span>
+                                <span className="text-sm text-ink-2">{isSaving ? "Saving…" : isLive ? "Live" : ""}</span>
                             </button>
                         );
                     })}
                 </div>
 
-                <p aria-live="polite" className="h-5 text-sm">
+                <p aria-live="polite" className="min-h-5 text-sm">
                     {save.state === "saved" && <span className="text-ink-2">Saved</span>}
-                    {save.state === "failed" && <span className="text-no">Couldn't save, try again</span>}
+                    {save.state === "failed" && <span className="font-medium text-no">Couldn't save, try again</span>}
                 </p>
 
                 <Link
                     to="/"
-                    className="self-start h-9 -ml-2 px-2 rounded-lg flex items-center gap-2 text-sm text-ink-2 hover:text-ink hover:bg-raised transition-colors duration-150 ease-out"
+                    className="self-start h-9 -ml-2 px-2 rounded-lg flex items-center gap-2 text-sm text-ink-2 hover:text-ink hover:bg-counter/50 transition-colors duration-150 ease-out"
                 >
                     <LuArrowLeft className="size-4" />
                     Back to status

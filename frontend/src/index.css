@@ -1,36 +1,58 @@
 @import "tailwindcss";
 
-/* Dark espresso: warm neutral ramp, status colors are the only hues. */
+/* Espresso glass: a sunlit wall over a café counter. Coffee and status inks are the only hues. */
 @theme {
-    --color-bg: #161513;
-    --color-card: #1c1a18;
-    --color-raised: #262421;
-    --color-ink: #efe9de;
-    --color-ink-2: #aaa398;
-    --color-ink-3: #8a847a;
-    --color-kraft: #cdb994;
-    --color-yes: #86c28b;
-    --color-otw: #e3ad57;
-    --color-no: #e07a62;
+    --color-wall: #f6efe4;
+    --color-counter: #e7d6bf;
+    --color-saucer: #d8c3a5;
+    --color-ink: #2b1a10;
+    --color-ink-2: #6b4a35;
+    --color-crema: #d9a066;
+    --color-body: #8a4b22;
+    --color-espresso: #3b1f10;
+    --color-yes: #4c6b3c;
+    --color-otw: #a35d1c;
+    --color-no: #3b1f10;
 
-    --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-    --font-serif: "Fraunces", ui-serif, Georgia, serif;
+    --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
 
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The answer: condensed and heavy. Short answers ("Yes") get the larger size. */
+@utility answer {
+    font-stretch: 75%;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.9;
+    text-wrap: balance;
+    /* "Not right now" is ~4.2em wide, its longest half and "Checking…" ~3.4em: two lines, always. */
+    max-width: 3.6em;
+    font-size: var(--answer-size, clamp(3.5rem, calc((100vw - 3rem) / 3.6), 7rem));
+}
+
+@utility answer-short {
+    --answer-size: clamp(6rem, 38vw, 12rem);
 }
 
 :root {
-    color-scheme: dark;
+    color-scheme: light;
 }
 
 body {
-    background-color: var(--color-bg);
+    background-color: var(--color-wall);
     color: var(--color-ink);
+    caret-color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+    background-color: var(--color-crema);
+    color: var(--color-ink);
+}
+
 :focus-visible {
-    outline: 2px solid var(--color-ink-2);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
 }

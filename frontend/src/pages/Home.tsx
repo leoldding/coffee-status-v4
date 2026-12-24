@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuLock } from "react-icons/lu";
 import { apiJson } from "../api/client";
-import { lookupStatus } from "../status";
+import { STATUSES, lookupStatus } from "../status";
+import Glass from "../components/Glass";
 
 const Home: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
@@ -37,51 +38,49 @@ const Home: React.FC = () => {
     const current = lookupStatus(status);
     // Background refreshes keep showing the last answer instead of flashing "Checking".
     const checking = loading && !current;
+    const shown = error ? undefined : current;
 
     return (
-        <main className="min-h-dvh flex flex-col items-center justify-center gap-10 px-6 py-16 text-center">
-            <h1 className="text-xl md:text-2xl text-ink-2">Is Leo at Think Coffee?</h1>
-
-            <div
-                className={
-                    "size-44 md:size-64 rounded-full flex items-center justify-center transition-colors duration-500 ease-out " +
-                    (current && !error ? current.bg : "bg-kraft") +
-                    (checking ? " animate-pulse" : "")
-                }
-            >
-                <img
-                    className="size-28 md:size-40 translate-x-1 md:translate-x-2"
-                    src={`${import.meta.env.BASE_URL}coffee_cup.png`}
-                    alt=""
+        <main className="min-h-dvh flex flex-col">
+            {/* Wall: the counter line sits on the saucer, about 60% down the first viewport. */}
+            <div className="min-h-[60dvh] flex flex-col pt-[calc(env(safe-area-inset-top)+3.5rem)] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
+                <h1 className="mx-auto w-full max-w-2xl mb-8 text-xl md:text-2xl text-ink-2">Is Leo at Think Coffee?</h1>
+                <Glass
+                    level={shown?.level ?? 0}
+                    pouring={shown === STATUSES.otw}
+                    dried={shown === STATUSES.no}
+                    className="relative z-10 mt-auto mx-auto w-[min(15rem,30dvh)] md:w-[min(18rem,36dvh)] translate-y-[2.76%]"
                 />
             </div>
 
-            <div aria-live="polite" className="min-h-28 flex flex-col items-center gap-4">
-                {error ? (
-                    <>
-                        <p className="font-serif text-5xl md:text-7xl leading-none text-ink-2">Couldn't check</p>
-                        <button
-                            className="h-10 px-4 rounded-lg bg-raised border border-ink/8 text-sm text-ink hover:bg-card transition-colors duration-150 ease-out active:scale-[0.98]"
-                            onClick={() => void getStatus()}
-                        >
-                            Try again
-                        </button>
-                    </>
-                ) : checking ? (
-                    <p className="font-serif text-5xl md:text-7xl leading-none text-ink-3">Checking…</p>
-                ) : current ? (
-                    <p className={"font-serif text-5xl md:text-8xl leading-none tracking-[-0.02em] " + current.text}>
-                        {current.label}
-                    </p>
-                ) : (
-                    <p className="font-serif text-5xl md:text-7xl leading-none text-ink-3">No idea yet</p>
-                )}
+            <div className="grow bg-counter pt-8 pb-[calc(env(safe-area-inset-bottom)+4rem)] md:pb-6 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
+                <div aria-live="polite" className="mx-auto w-full max-w-2xl flex flex-col items-start gap-6 md:gap-4">
+                    {error ? (
+                        <>
+                            <p className="answer text-ink-2">Couldn't check</p>
+                            <button
+                                className="h-11 px-5 rounded-full border border-ink/30 text-base font-medium text-ink hover:bg-wall/60 hover:border-ink/50 active:bg-wall transition-colors duration-150 ease-out"
+                                onClick={() => void getStatus()}
+                            >
+                                Try again
+                            </button>
+                        </>
+                    ) : checking ? (
+                        <p className="answer text-ink-2">Checking…</p>
+                    ) : current ? (
+                        <p className={"answer " + current.text + (current === STATUSES.yes ? " answer-short" : "")}>
+                            {current.label}
+                        </p>
+                    ) : (
+                        <p className="answer text-ink-2">No idea yet</p>
+                    )}
+                </div>
             </div>
 
             <Link
                 to="/admin"
                 aria-label="Admin"
-                className="fixed bottom-6 right-6 size-10 rounded-lg flex items-center justify-center text-ink-3 hover:text-ink hover:bg-raised transition-colors duration-150 ease-out"
+                className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+1rem)] size-10 rounded-full flex items-center justify-center text-ink-2 hover:text-ink hover:bg-wall/60 transition-colors duration-150 ease-out"
             >
                 <LuLock className="size-[18px]" />
             </Link>
