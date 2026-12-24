@@ -42,26 +42,9 @@ func main() {
 		cfg.DynamoDBTable,
 	)
 
-	r := chi.NewRouter()
-
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
-	r.Use(authmiddleware.RequestID)
-
-	r.Get("/api/v1/coffee/health", healthcheck)
-
-	r.Route("/api/v1/coffee", func(r chi.Router) {
-		r.Use(middlewares.CORS(cfg.DevOrigin))
-
-		r.Get("/status", coffeeHandler.GetStatus)
-
-		r.With(authmiddleware.AuthCheck(authClient)).
-			Post("/status", coffeeHandler.PutStatus)
-	})
-
 	server := &http.Server{
 		Addr:              ":8081",
-		Handler:           r,
+		Handler:           newRouter(coffeeHandler, authClient, cfg.DevOrigin),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -90,6 +73,27 @@ func main() {
 	// ListenAndServe returns as soon as Shutdown starts; wait for it to drain.
 	<-drained
 	log.Printf("coffee service stopped")
+}
+
+func newRouter(coffeeHandler *handlers.CoffeeHandler, authClient *authclient.AuthClient, devOrigin string) http.Handler {
+	r := chi.NewRouter()
+
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.Use(authmiddleware.RequestID)
+
+	r.Get("/api/v1/coffee/health", healthcheck)
+
+	r.Route("/api/v1/coffee", func(r chi.Router) {
+		r.Use(middlewares.CORS(devOrigin))
+
+		r.Get("/status", coffeeHandler.GetStatus)
+
+		r.With(authmiddleware.AuthCheck(authClient)).
+			Post("/status", coffeeHandler.PutStatus)
+	})
+
+	return r
 }
 
 func healthcheck(w http.ResponseWriter, _ *http.Request) {
